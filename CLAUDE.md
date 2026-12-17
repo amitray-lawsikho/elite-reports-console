@@ -22,6 +22,8 @@ dropped: Chat & Email Analysis covers it. The original Python app is kept in `te
 - Free plans only: no server, no scheduled jobs, no GitHub Actions minutes.
 
 ## Rules
+- Stage Changed Report retired (Amit, 17 Dec 2026, move off Google): STAGE_LOG_URL has no default and is not set, so Comment LSQ
+  stays blank and the stage-log email fill is skipped.
 - Keys are per person (LeadSquared, Ozonetel, MCube, Acefone; Amit, 20 Nov 2026): every call uses the signed-in person's own,
   never shown to anyone (masked even to them). A key the person already saved in the Leads Console is used until they save one
   here — only their own. Sheet / push links are shared and only console admins change them.
