@@ -22,6 +22,7 @@ dropped: Chat & Email Analysis covers it. The original Python app is kept in `te
 - Free plans only: no server, no scheduled jobs, no GitHub Actions minutes.
 
 ## Rules
+- Team list from Zoho (Amit, 17 Dec 2026, move off Google): ROSTER_URL = the zoho-sheets-mirror read gateway `/read/teamlist.csv` (Zoho team_members_data_amit › Teamlist), fetched through the service binding ZOHO_READ (`sheetFetch`; a Worker cannot fetch another of the same account by workers.dev).
 - Stage Changed Report retired (Amit, 17 Dec 2026, move off Google): STAGE_LOG_URL has no default and is not set, so Comment LSQ
   stays blank and the stage-log email fill is skipped.
 - Keys are per person (LeadSquared, Ozonetel, MCube, Acefone; Amit, 20 Nov 2026): every call uses the signed-in person's own,

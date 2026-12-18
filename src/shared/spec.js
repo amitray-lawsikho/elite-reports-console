@@ -18,7 +18,7 @@ export const SPEC = {
   KEEP_HOURS:                    { def: "12", scope: "user" },
   DOWNLOAD_DATE_FORMAT:          { def: "%d/%m/%Y %H:%M:%S", scope: "user" },
   // Sheets (account facts, admins only)
-  ROSTER_URL: { def: "https://docs.google.com/spreadsheets/d/e/2PACX-1vRT73ztvPNZSvIu5WLxo-3WQ76JMAnt4P9dITd4EAbjSvuDytfgvdfri1WPXotCjm_Etnb80_Q7S-wf/pub?gid=0&single=true&output=csv", scope: "global" },
+  ROSTER_URL: { def: "https://zoho-sheets-mirror.amitray.workers.dev/read/teamlist.csv", scope: "global" },
   STAGE_LOG_URL: { def: "", scope: "global" },   // Stage Changed Report retired (Amit, 17 Dec 2026): Comment LSQ stays blank
   REV_SHEET_URL: { def: "https://docs.google.com/spreadsheets/d/1fFdwIWzS_JOcDLQ8ZP0BlNUm__OTW2vT99JB9hDukJA/export?format=csv&gid=337716200", scope: "global" },
   CER_COMBINED_URL: { def: "https://docs.google.com/spreadsheets/d/1hB3x_3Ww4_XXXaEQC_xPAxhld3dtYfb_zLNYNZgIc3Y/export?format=csv&gid=723301669", scope: "global" },

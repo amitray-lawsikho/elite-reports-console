@@ -108,6 +108,19 @@ function snapshot(v) {
 const pass = (upstream, label) => new Response(upstream.body, { status: 200, headers: {
   "content-type": upstream.headers.get("content-type") || "application/octet-stream", "x-up-status": String(upstream.status), "x-up-label": label, "cache-control": "no-store" } });
 const raw = (status, body, label, type = "application/json") => new Response(body, { status: 200, headers: { "content-type": type, "x-up-status": String(status), "x-up-label": label, "cache-control": "no-store" } });
+/* Zoho read gateway (zoho-sheets-mirror; Amit, 17 Dec 2026, the move off Google): reached through the service binding ZOHO_READ,
+   because one Worker cannot fetch another Worker of the same account by its workers.dev address. Keyed tabs get this
+   Worker's Calling service key in x-read-key (checked by the gateway, never sent to a browser). */
+const ZOHO_READ_HOST = "zoho-sheets-mirror.amitray.workers.dev";
+function sheetFetch(env, url, init = {}) {
+  const u = new URL(String(url));
+  if (u.hostname !== ZOHO_READ_HOST) return fetch(u.toString(), init);
+  const headers = { ...(init.headers || {}) };
+  if (env.SUPABASE_SERVICE_KEY) headers["x-read-key"] = env.SUPABASE_SERVICE_KEY;
+  const req = new Request(u.toString(), { ...init, headers });
+  return env.ZOHO_READ ? env.ZOHO_READ.fetch(req) : fetch(req);
+}
+
 const post = (url, payload, headers) => fetch(url, { method: "POST", headers, body: JSON.stringify(payload) });
 function lsqHost(v) {
   const t = String(getSetting(v, "LSQ_HOST")).trim().replace(/^["']|["']$/g, "").replace(/^https?:\/\//i, "");
@@ -216,7 +229,7 @@ const OPS = {
     const key = String(a.key || "");
     if (!READ_KEYS.includes(key)) throw new Fail("Unknown sheet.");
     const url = httpsUrl(need(v, key, key), key);
-    return pass(await fetch(url.toString(), { redirect: "follow" }), `Sheet ${key}`);
+    return pass(await sheetFetch(env, url, { redirect: "follow" }), `Sheet ${key}`);
   },
   async "sheet.push"(env, me, a, v) {
     const key = String(a.key || "");

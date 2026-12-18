@@ -13,5 +13,7 @@
   },
   // keep variables set in the Cloudflare dashboard on every deploy (Leads Console lost its keys twice without it)
   "keep_vars": true,
+  // the Zoho read gateway (team list from Zoho; Amit, 17 Dec 2026)
+  "services": [{ "binding": "ZOHO_READ", "service": "zoho-sheets-mirror" }],
   "observability": { "enabled": true }
 }
