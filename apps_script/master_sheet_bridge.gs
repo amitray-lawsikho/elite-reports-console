@@ -1,23 +1,25 @@
 /**
- * Priority leads - Master sheet bridge for the Elite Reports Console (Amit, 21 Dec 2026).
+ * Priority leads - Master sheet: the ONE Apps Script for the Elite Reports Console (Amit, 21 Dec 2026).
+ * Replaces the old doPost that only wrote Incoming_leads, and keeps doing exactly that for the Incoming push.
  *
- * One web app, bound to the Priority leads - Master sheet, that
- *   - READS a base tab as CSV for the console:   GET  <web app>?tab=Course%20Closure%20Leads&key=<KEY>
- *   - WRITES a built report into its own tab:     POST <web app>?tab=Course%20Closure%20-%20LSQ&key=<KEY>
- *     body = JSON [[header...], [row...], ...]. A body whose first row is the header replaces the tab;
- *     a body without it (a later chunk of the same push) is added below.
+ *   POST <web app>                        (no ?tab)  -> Incoming push, as before: Incoming_leads is cleared and rewritten
+ *   GET  <web app>?tab=<base tab>&key=<KEY>          -> a base tab as CSV (Course Closure Leads, Wati Calling)
+ *   POST <web app>?tab=<report tab>&key=<KEY>        -> a built report into its tab (Course Closure - LSQ, Wati Calling - LSQ);
+ *        a body whose first row is the header replaces the tab, a later chunk without it is added below.
  *
  * Set up (once):
- *   1. Open the Priority leads - Master sheet > Extensions > Apps Script, paste this file, save.
+ *   1. Extensions > Apps Script on the Priority leads - Master sheet: replace the whole file with this one, save.
  *   2. Project Settings > Script properties > add KEY = a long random string (keep it private).
- *   3. Deploy > New deployment > Web app: Execute as "Me", Who has access "Anyone". Copy the /exec link.
- *   4. In the console's Setup, paste:
+ *   3. Deploy > Manage deployments > the existing web app > Edit (pencil) > Version: New version > Deploy.
+ *      The /exec link stays the same, so INCOMING_PUSH_URL does not change.
+ *   4. In the console's Setup, paste (with that same /exec link):
  *        CC_BASE_URL   = <exec>?tab=Course%20Closure%20Leads&key=<KEY>
  *        WATI_BASE_URL = <exec>?tab=Wati%20Calling&key=<KEY>
  *        CC_PUSH_URL   = <exec>?tab=Course%20Closure%20-%20LSQ&key=<KEY>
  *        WATI_PUSH_URL = <exec>?tab=Wati%20Calling%20-%20LSQ&key=<KEY>
- * Only the tabs below can be read or written, whatever the link says.
+ * Only the tabs listed below can be read or written through ?tab, whatever the link says.
  */
+var INCOMING_TAB = 'Incoming_leads';
 var READ_TABS = ['Course Closure Leads', 'Wati Calling'];
 var WRITE_TABS = { 'Course Closure - LSQ': 'Date', 'Wati Calling - LSQ': 'Day of Wati' };   // tab -> its first column
 
@@ -25,8 +27,8 @@ function keyOk_(e) {
   var key = PropertiesService.getScriptProperties().getProperty('KEY');
   return !!key && e && e.parameter && e.parameter.key === key;
 }
-function text_(s, status) {
-  return ContentService.createTextOutput(status ? status + ': ' + s : s).setMimeType(ContentService.MimeType.TEXT);
+function text_(s) {
+  return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.TEXT);
 }
 function csvCell_(v) {
   var s = String(v === null || v === undefined ? '' : v);
@@ -34,38 +36,50 @@ function csvCell_(v) {
 }
 
 function doGet(e) {
-  if (!keyOk_(e)) return text_('unauthorized', 'error');
+  if (!keyOk_(e)) return text_('error: unauthorized');
   var tab = (e.parameter.tab || '').trim();
-  if (READ_TABS.indexOf(tab) < 0) return text_('unknown tab', 'error');
+  if (READ_TABS.indexOf(tab) < 0) return text_('error: unknown tab');
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(tab);
-  if (!sh) return text_('tab not found: ' + tab, 'error');
+  if (!sh) return text_('error: tab not found: ' + tab);
   var values = sh.getDataRange().getDisplayValues();   // dates exactly as shown in the sheet
   var csv = values.map(function (r) { return r.map(csvCell_).join(','); }).join('\n');
   return ContentService.createTextOutput(csv).setMimeType(ContentService.MimeType.CSV);
 }
 
 function doPost(e) {
-  if (!keyOk_(e)) return text_('unauthorized', 'error');
-  var tab = (e.parameter.tab || '').trim();
-  if (!WRITE_TABS.hasOwnProperty(tab)) return text_('unknown tab', 'error');
-  var rows = JSON.parse(e.postData.contents || '[]');
-  if (!rows.length) return text_('nothing to write', 'error');
+  var tab = e && e.parameter && e.parameter.tab ? String(e.parameter.tab).trim() : '';
+  if (!tab) return incomingPush_(e);   // the old behaviour, unchanged
+  if (!keyOk_(e)) return text_('error: unauthorized');
+  if (!WRITE_TABS.hasOwnProperty(tab)) return text_('error: unknown tab');
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
+    var rows = JSON.parse(e.postData.contents || '[]');
+    if (!rows.length) return text_('error: nothing to write');
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sh = ss.getSheetByName(tab) || ss.insertSheet(tab);
     var width = rows[0].length;
     var isHeader = String(rows[0][0]) === WRITE_TABS[tab];
-    if (isHeader) {
-      sh.clearContents();
-      sh.getRange(1, 1, rows.length, width).setNumberFormat('@').setValues(rows);
-    } else {
-      var start = sh.getLastRow() + 1;
-      sh.getRange(start, 1, rows.length, width).setNumberFormat('@').setValues(rows);
-    }
+    if (isHeader) sh.clearContents();
+    var start = isHeader ? 1 : sh.getLastRow() + 1;
+    sh.getRange(start, 1, rows.length, width).setNumberFormat('@').setValues(rows);
     return text_('OK ' + (isHeader ? rows.length - 1 : rows.length) + ' row(s) written to ' + tab);
+  } catch (err) {
+    return text_('Error: ' + err.message);
   } finally {
     lock.releaseLock();
+  }
+}
+
+/** The Incoming push exactly as the old script did it. */
+function incomingPush_(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(INCOMING_TAB);
+    sheet.clearContents();
+    var data = JSON.parse(e.postData.contents);
+    sheet.getRange(1, 1, data.length, data[0].length).setValues(data);
+    return ContentService.createTextOutput('Success');
+  } catch (err) {
+    return ContentService.createTextOutput('Error: ' + err.message);
   }
 }

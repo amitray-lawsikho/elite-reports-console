@@ -26,7 +26,7 @@ dropped: Chat & Email Analysis covers it. The original Python app is kept in `te
   `reports/sheet_leads.js`) from those tabs of the Priority leads - Master sheet; matched to LeadSquared by phone over the whole fetch
   (`MATCH_ALL`, no Report_Type), one row per phone (newest entry wins), Incoming's LSQ columns. Read and pushed through one Apps Script
   bound to the master sheet (`apps_script/master_sheet_bridge.gs`, `?tab=&key=`): CC_BASE_URL / WATI_BASE_URL / CC_PUSH_URL / WATI_PUSH_URL
-  (no defaults: the links carry the key). Build all skips them until their link is set. Not in the Python reference.
+  (no defaults: the links carry the key); the same script keeps the old Incoming push (POST without ?tab -> Incoming_leads). Build all skips them until their link is set. Not in the Python reference.
 - Team list from Zoho (Amit, 17 Dec 2026, move off Google): ROSTER_URL = the zoho-sheets-mirror read gateway `/read/teamlist.csv` (Zoho team_members_data_amit › Teamlist), fetched through the service binding ZOHO_READ (`sheetFetch`; a Worker cannot fetch another of the same account by workers.dev).
 - Stage Changed Report retired (Amit, 17 Dec 2026, move off Google): STAGE_LOG_URL has no default and is not set, so Comment LSQ
   stays blank and the stage-log email fill is skipped.
