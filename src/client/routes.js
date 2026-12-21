@@ -86,7 +86,8 @@ on("GET", "/api/roster", async ({ url }) => {
 const SHEET_LINKS = { ROSTER_URL: "the roster sheet", CER_COMBINED_URL: "the Chat / Email / Referral sheet", REV_SHEET_URL: "the enrollment tracker",
   STAGE_LOG_URL: "the stage-change log", INCOMING_MASTER_URL: "the Incoming master sheet", HP_CURRENT_MONTH_URL: "the current month's High Priority sheet",
   HP_PREVIOUS_MONTH_URL: "the previous month's High Priority sheet", HP_REV_URL_1: "the High Priority enrollment tracker (tab 1)",
-  HP_REV_URL_2: "the High Priority enrollment tracker (tab 2)" };
+  HP_REV_URL_2: "the High Priority enrollment tracker (tab 2)", CC_BASE_URL: "the Course Closure Leads sheet",
+  WATI_BASE_URL: "the Wati Calling sheet" };
 on("GET", "/api/test/([a-z_]+)", async ({ url, m }) => {
   const what = m[1];
   try {

@@ -67,7 +67,7 @@ const built = {};
 test.before(async () => {
   sheets.clearCache(); R.clearCache();
   await runs.saveFetch(TOKEN, REF.snapshot, { token: TOKEN, days: 30, basis_label: "Modified On", zip_fields_missing: [] });
-  for (const key of registry.ORDER) {
+  for (const key of registry.ORDER.filter((k) => k in REF.reports)) {   // the Python reference has the first three
     const job = new J.Job("build", key);
     await registry.run(job, key, TOKEN);
     built[key] = { out: await registry.outputFrame(TOKEN, key), view: await runs.loadReport(TOKEN, key), summary: await runs.reportSummary(TOKEN, key),

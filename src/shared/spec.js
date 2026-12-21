@@ -29,6 +29,12 @@ export const SPEC = {
   HP_PREVIOUS_MONTH_URL: { def: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTx_UoJJG8r1haKOrlfYMivp5QYvPHQ53Eh1ApdHprZn8uLgcndqg58haIkG8KiQ_jSgwqcA8f2Y_S-/pub?gid=0&single=true&output=csv", scope: "global" },
   HP_REV_URL_1: { def: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR9ImdIoP2hqQ0kaYZR88il5IhzBL4tA9_i_dawmf_e2Y_oeWR2rv4MVJyZMHpRpSdM4zGncZkjmVSW/pub?gid=1275960172&single=true&output=csv", scope: "global" },
   HP_REV_URL_2: { def: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR9ImdIoP2hqQ0kaYZR88il5IhzBL4tA9_i_dawmf_e2Y_oeWR2rv4MVJyZMHpRpSdM4zGncZkjmVSW/pub?gid=196799956&single=true&output=csv", scope: "global" },
+  // Course Closure Leads / Wati Calling (Amit, 21 Dec 2026): tabs of the Priority leads - Master sheet, read and written through
+  // one Apps Script bound to that sheet (apps_script/master_sheet_bridge.gs): ?tab=<tab>&key=<key>. No defaults: links hold the key.
+  CC_BASE_URL: { def: "", scope: "global" },
+  CC_PUSH_URL: { def: "", scope: "global" },
+  WATI_BASE_URL: { def: "", scope: "global" },
+  WATI_PUSH_URL: { def: "", scope: "global" },
   HP_PUSH_URL: { def: "https://script.google.com/macros/s/AKfycbwokWICjaaHXdbcjDdU03quNdynhgqjGqekRyBGnidImYW9AHkQYA2pZ3RJcDxwZs0kmA/exec", scope: "global" },
   // Ozonetel
   OZONETEL_API_KEY:              { def: "", scope: "user_token" },
@@ -105,6 +111,10 @@ export function credentialStatus(v) {
     push_cer: g("CER_PUSH_URL"),
     push_incoming: g("INCOMING_PUSH_URL"),
     push_high: g("HP_PUSH_URL"),
+    course_closure: g("CC_BASE_URL"),
+    wati: g("WATI_BASE_URL"),
+    push_course_closure: g("CC_PUSH_URL"),
+    push_wati: g("WATI_PUSH_URL"),
   };
 }
 /** config.breach_days() */

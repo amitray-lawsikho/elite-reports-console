@@ -43,6 +43,16 @@
           <span class="nav-icon">&#9636;</span> High Priority Leads
         </a>
         
+        <a class="nav-item "
+           href="/analysis/course_closure">
+          <span class="nav-icon">&#9636;</span> Course Closure Leads
+        </a>
+        
+        <a class="nav-item "
+           href="/analysis/wati_calling">
+          <span class="nav-icon">&#9636;</span> Wati Calling
+        </a>
+        
 
         <div class="nav-label">Configuration</div>
         <a class="nav-item " href="/setup">
@@ -131,9 +141,9 @@
         <span class="step-badge">2</span>
         <div>
           <h3>Build the reports</h3>
-          <p class="step-sub">All three from the snapshot — this pass is to find the leads that do not match yet.</p>
+          <p class="step-sub">All of them from the snapshot — this pass is to find the leads that do not match yet.</p>
           <div class="row">
-            <button class="btn btn-primary" id="buildBtn" onclick="buildAll()" disabled>Build all three reports</button>
+            <button class="btn btn-primary" id="buildBtn" onclick="buildAll()" disabled>Build all the reports</button>
             <button class="btn btn-sm" onclick="refreshSources()" title="Re-read every linked Google Sheet on the next build">Refresh sources</button>
           </div>
           <div class="hint" id="builtLine"></div>
@@ -380,7 +390,7 @@
         <div class="rules-grid" id="rulesDays"></div>
         <div class="hint">Breached when the follow-up is this many days old or more and the lead has not been
           called since — or, with no follow-up, when the last call is older than this. Never called with no
-          follow-up is always breached. Applies to all three reports.</div>
+          follow-up is always breached. Applies to every report.</div>
       </div>
       <div>
         <div class="label">Less-dialled DNP — Call Not Connected / Call Not Picking Up where</div>
@@ -465,6 +475,7 @@
       const labels = {
         lsq: "LeadSquared", roster: "Roster", cer: "Chat/Email/Ref",
         incoming: "Incoming", ozonetel: "Ozonetel", high: "High Priority",
+        course_closure: "Course Closure", wati: "Wati",
         mcube: "MCube", acefone: "Acefone",
       };
       try {
@@ -479,7 +490,7 @@
   </script>
   
 <script>
-const REPORTS = window.ERC_REPORTS = [{"filename": "Chat_Email_Referral", "key": "chat_email_referral", "needs_upload": null, "push_configured": false, "report_type": "Chat/Email/Referral", "subtitle": "Hand-kept enquiry sheet, enriched from LeadSquared and the enrollment tracker.", "title": "Chat, Email \u0026 Referral"}, {"filename": "Incoming_Report", "key": "incoming", "needs_upload": null, "push_configured": false, "report_type": "Incoming", "subtitle": "Sales incoming calls from the Ozonetel API, merged with the master sheet and resolved against LeadSquared.", "title": "Incoming Leads"}, {"filename": "High_Priority_Report", "key": "high_priority", "needs_upload": null, "push_configured": false, "report_type": "High Priority", "subtitle": "This month\u0027s and last month\u0027s lead sheets, resolved against LeadSquared by Prospect ID.", "title": "High Priority Leads"}];
+const REPORTS = window.ERC_REPORTS = [{"filename": "Chat_Email_Referral", "key": "chat_email_referral", "needs_upload": null, "push_configured": false, "report_type": "Chat/Email/Referral", "subtitle": "Hand-kept enquiry sheet, enriched from LeadSquared and the enrollment tracker.", "title": "Chat, Email \u0026 Referral"}, {"filename": "Incoming_Report", "key": "incoming", "needs_upload": null, "push_configured": false, "report_type": "Incoming", "subtitle": "Sales incoming calls from the Ozonetel API, merged with the master sheet and resolved against LeadSquared.", "title": "Incoming Leads"}, {"filename": "High_Priority_Report", "key": "high_priority", "needs_upload": null, "push_configured": false, "report_type": "High Priority", "subtitle": "This month\u0027s and last month\u0027s lead sheets, resolved against LeadSquared by Prospect ID.", "title": "High Priority Leads"}, {"filename": "Course_Closure_Report", "key": "course_closure", "needs_upload": null, "push_configured": false, "report_type": "Course Closure", "subtitle": "The Course Closure Leads tab of the master sheet, resolved against LeadSquared by phone.", "title": "Course Closure Leads"}, {"filename": "Wati_Calling_Report", "key": "wati_calling", "needs_upload": null, "push_configured": false, "report_type": "Wati Calling", "subtitle": "The Wati Calling tab of the master sheet (WhatsApp replies), resolved against LeadSquared by phone.", "title": "Wati Calling"}];
 let TOKEN = null;
 let META = null;
 let BUILT = {};

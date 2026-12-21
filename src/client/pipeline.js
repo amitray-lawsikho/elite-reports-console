@@ -1,3 +1,4 @@
+import { cfg } from "./core.js";
 /* Port of services/pipeline.py — the four steps on the Reports page, as jobs:
    1 Fetch (LeadSquared, then the Ozonetel calls the master lacks), 2 Build, 3 Update (a download, no job),
    4 Rebuild (fetch again + build everything, ending with "unmatched leads went 312 -> 7"). */
@@ -49,6 +50,9 @@ export async function buildAll(job, token, keys = null, before = null, started =
     const module = registry.get(wanted[i]);
     if (job.checkStop()) { job.log(`Stopped — ${module.TITLE} and anything after it were not built.`); break; }
     job.log(`Report ${i + 1} of ${wanted.length} — ${module.TITLE}.`);
+    if (module.SPEC && !cfg.get(module.SPEC.setting)) {   // Course Closure / Wati Calling: skipped until their link is set in Setup
+      job.log(`Skipped — no link is set for ${module.SPEC.label} yet (Setup › Report sheets).`); job.log(""); continue;
+    }
     try { built.push([module.KEY, await registry.run(job, module.KEY, token)]); }
     catch (e) {
       if (job.stopped) break;

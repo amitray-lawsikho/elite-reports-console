@@ -95,7 +95,8 @@ async function boot() {
     return;
   }
   if (page() === "reports" && !cfg.status().lsq) { location.replace("/setup"); return; }   // as the old app: no keys -> Setup
-  const PUSH = { chat_email_referral: "CER_PUSH_URL", incoming: "INCOMING_PUSH_URL", high_priority: "HP_PUSH_URL" };
+  const PUSH = { chat_email_referral: "CER_PUSH_URL", incoming: "INCOMING_PUSH_URL", high_priority: "HP_PUSH_URL",
+    course_closure: "CC_PUSH_URL", wati_calling: "WATI_PUSH_URL" };
   for (const r of window.ERC_REPORTS || []) r.push_configured = !!cfg.get(PUSH[r.key]);
   readyResolve();
   decorate();

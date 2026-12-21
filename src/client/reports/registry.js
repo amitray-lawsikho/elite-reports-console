@@ -9,8 +9,10 @@ import { dropDuplicates } from "../frame.js";
 import * as cer from "./chat_email_referral.js";
 import * as incoming from "./incoming.js";
 import * as high from "./high_priority.js";
+import * as courseClosure from "./course_closure.js";
+import * as wati from "./wati_calling.js";
 
-export const MODULES = [cer, incoming, high];
+export const MODULES = [cer, incoming, high, courseClosure, wati];
 export const BY_KEY = Object.fromEntries(MODULES.map((m) => [m.KEY, m]));
 export const ORDER = MODULES.map((m) => m.KEY);
 const fmtN = (n) => Number(n).toLocaleString("en-US");
@@ -34,9 +36,11 @@ export async function run(job, key, token, uploadPath = null, refreshSources = f
   const frame = await runs.loadFrame(token);
   const meta = (await runs.loadMeta(token)) || {};
   job.log(`Using the fetch of ${meta.days ?? "?"} day(s) on ${meta.basis_label ?? "?"} — ${fmtN(frame.length)} lead(s).`);
-  const tagged = taggedOnly(frame);
-  job.log(`${fmtN(tagged.length)} of those carry a Report_Type and are what this report matches against.`);
-  if (!tagged.length) throw new Error("No lead in this fetch has a Report_Type set, so nothing can be matched. Check that mx_Report_Type is populated in LeadSquared, then fetch again.");
+  // Course Closure / Wati Calling match by phone over the whole fetch (Amit, 21 Dec 2026); the others need a Report_Type
+  const tagged = module.MATCH_ALL ? frame : taggedOnly(frame);
+  if (module.MATCH_ALL) job.log("This report matches by phone against every lead in the fetch.");
+  else job.log(`${fmtN(tagged.length)} of those carry a Report_Type and are what this report matches against.`);
+  if (!tagged.length) throw new Error(module.MATCH_ALL ? "The fetch has no leads. Fetch again." : "No lead in this fetch has a Report_Type set, so nothing can be matched. Check that mx_Report_Type is populated in LeadSquared, then fetch again.");
   const rules = currentRules();
   job.log(`Breached days: ${Object.entries(rules.breach_days).map(([s, n]) => `${s} ${n}d`).join(", ")}. Less-dialled DNP: ${rules.dnp_caption}.`);
   const [out, view, summary] = await module.build(job, tagged, { force: refreshSources, token });

@@ -31,6 +31,12 @@
     HP_PREVIOUS_MONTH_URL: { def: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTx_UoJJG8r1haKOrlfYMivp5QYvPHQ53Eh1ApdHprZn8uLgcndqg58haIkG8KiQ_jSgwqcA8f2Y_S-/pub?gid=0&single=true&output=csv", scope: "global" },
     HP_REV_URL_1: { def: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR9ImdIoP2hqQ0kaYZR88il5IhzBL4tA9_i_dawmf_e2Y_oeWR2rv4MVJyZMHpRpSdM4zGncZkjmVSW/pub?gid=1275960172&single=true&output=csv", scope: "global" },
     HP_REV_URL_2: { def: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR9ImdIoP2hqQ0kaYZR88il5IhzBL4tA9_i_dawmf_e2Y_oeWR2rv4MVJyZMHpRpSdM4zGncZkjmVSW/pub?gid=196799956&single=true&output=csv", scope: "global" },
+    // Course Closure Leads / Wati Calling (Amit, 21 Dec 2026): tabs of the Priority leads - Master sheet, read and written through
+    // one Apps Script bound to that sheet (apps_script/master_sheet_bridge.gs): ?tab=<tab>&key=<key>. No defaults: links hold the key.
+    CC_BASE_URL: { def: "", scope: "global" },
+    CC_PUSH_URL: { def: "", scope: "global" },
+    WATI_BASE_URL: { def: "", scope: "global" },
+    WATI_PUSH_URL: { def: "", scope: "global" },
     HP_PUSH_URL: { def: "https://script.google.com/macros/s/AKfycbwokWICjaaHXdbcjDdU03quNdynhgqjGqekRyBGnidImYW9AHkQYA2pZ3RJcDxwZs0kmA/exec", scope: "global" },
     // Ozonetel
     OZONETEL_API_KEY: { def: "", scope: "user_token" },
@@ -2552,11 +2558,205 @@
     return dropDuplicates(rows.map((r) => ({ "Phone Number": r["Phone no"], "Prospect ID": r["Prospect ID"], Email: r.Email, Report_Type: REPORT_TYPE3 })), (r) => r["Prospect ID"]);
   }
 
+  // src/client/reports/course_closure.js
+  var course_closure_exports = {};
+  __export(course_closure_exports, {
+    COLUMNS: () => COLUMNS4,
+    FILENAME: () => FILENAME4,
+    KEY: () => KEY4,
+    MATCH_ALL: () => MATCH_ALL,
+    NEEDS_UPLOAD: () => NEEDS_UPLOAD4,
+    PUSH_SETTING: () => PUSH_SETTING4,
+    REPORT_TYPE: () => REPORT_TYPE4,
+    SPEC: () => SPEC2,
+    SUBTITLE: () => SUBTITLE4,
+    TITLE: () => TITLE4,
+    build: () => build5,
+    pending: () => pending5
+  });
+
+  // src/client/reports/sheet_leads.js
+  var NA3 = "#NA";
+  var LSQ_COLUMNS = [
+    "Contact_Stage",
+    "Owner",
+    "Last Called Date",
+    "Next Follow Up Date",
+    "Follow Up Status",
+    "Phone call counter",
+    "Phone call counter formula",
+    "Enrollment Tracker",
+    "Owner According to Rev Sheet",
+    "Verticals",
+    "Team",
+    "Assigned On Call Counter",
+    "Assigned On Call Counter Formula"
+  ];
+  var fmtN6 = (n) => Number(n).toLocaleString("en-US");
+  async function readBase(spec, { force = false } = {}) {
+    const t = await readCsv(spec.setting, spec.label, { force });
+    if (t.columns.length === 1 && /^error:/i.test(t.columns[0])) throw new Error(`${spec.label}: the Apps Script said "${t.columns[0]}". Check the link's tab and key.`);
+    const pc = firstColumn(t.columns, ...spec.phoneNames), dc = firstColumn(t.columns, ...spec.dateNames);
+    if (pc === null) throw new Error(`${spec.label} needs a phone column (${spec.phoneNames.join(" / ")}).`);
+    if (dc === null) throw new Error(`${spec.label} needs a date column (${spec.dateNames.join(" / ")}).`);
+    const dates = toDatetime(t.rows.map((r) => r[dc]), { dayfirst: true });
+    const cols = spec.keep.map(([out, ...names]) => [out, firstColumn(t.columns, ...names)]);
+    return t.rows.map((r, i) => {
+      const o = { "Phone Number": phone(r[pc]), _date: dates[i] };
+      for (const [out, c] of cols) o[out] = c === null ? "" : text(r[c]);
+      return o;
+    }).filter((r) => r["Phone Number"] !== "");
+  }
+  async function build4(job, lsq, spec, columns, { force = false } = {}) {
+    const log = (m) => job.log(m);
+    log(`Reading ${spec.label}\u2026`);
+    const all = await readBase(spec, { force });
+    log(`${fmtN6(all.length)} row(s) with a phone number.`);
+    const rows = dropDuplicates(sortDesc(all, (r) => r._date), (r) => r["Phone Number"]);
+    log(`${fmtN6(rows.length)} distinct number(s).`);
+    const snap = index(dropDuplicates(lsq.filter((r) => r.Phone !== ""), (r) => r.Phone, "last"), (r) => r.Phone);
+    for (const r of rows) {
+      const s2 = snap.get(r["Phone Number"]);
+      r.Contact_Stage = text(s2 ? s2["Contact Stage"] : "") || NA3;
+      r.Owner = text(s2 ? s2.Owner : "") || NA3;
+      r._last_called = s2 ? s2._last_called : null;
+      r._follow_up_dt = s2 ? s2._follow_up_dt : null;
+      r["Phone call counter"] = dialCount(s2 ? s2["Phone call counter"] : null);
+      r["Assigned On Call Counter"] = dialCount(s2 ? s2["Assigned On Call Counter"] : null);
+      r._email = text(s2 ? s2.Email : "") || text(r.Email);
+      r["Zip Intent"] = text(s2 ? s2["Zip Intent"] : "");
+      r["Zip Intent Justification"] = text(s2 ? s2["Zip Intent Justification"] : "");
+    }
+    const unmapped = rows.filter((r) => r.Contact_Stage === NA3).length;
+    log(`${fmtN6(rows.length - unmapped)} number(s) matched a LeadSquared lead; ${fmtN6(unmapped)} did not.`);
+    log("Matching the enrollment tracker\u2026");
+    const enrol = await Enrollments.load("REV_SHEET_URL", "the enrollment tracker", { log, force });
+    const [enrolledOn, opsCaller] = enrol.lookup(rows.map((r) => r["Phone Number"]), rows.map((r) => r._email));
+    let hits = 0;
+    rows.forEach((r, i) => {
+      r["Enrollment Tracker"] = fmtDate(enrolledOn[i], "%d/%m/%Y") || NA3;
+      r["Owner According to Rev Sheet"] = opsCaller[i] || NA3;
+      if (enrolledOn[i] !== null) {
+        hits++;
+        r.Contact_Stage = ENROLLED_STAGE;
+        if (opsCaller[i] !== "") r.Owner = opsCaller[i];
+      }
+    });
+    log(`${fmtN6(hits)} number(s) matched an enrollment.`);
+    applyBreach(rows, "Contact_Stage", "_last_called", "_follow_up_dt", "Phone call counter", "Follow Up Status", "Phone call counter formula");
+    for (const r of rows) {
+      r["Assigned On Call Counter Formula"] = dialLabel(r["Assigned On Call Counter"]);
+      r["Last Called Date"] = fmtDate(r._last_called) || NA;
+      r["Next Follow Up Date"] = fmtDate(r._follow_up_dt) || NA;
+      r[spec.dateOut] = fmtDate(r._date, spec.dateFormat || "%d/%m/%Y");
+    }
+    attach(rows, "Owner", await load(force));
+    buildView(rows, {
+      owner: "Owner",
+      stage: "Contact_Stage",
+      followUp: "Follow Up Status",
+      dialLabel: "Phone call counter formula",
+      dialCount: "Phone call counter",
+      monthFrom: "_date",
+      campaign: spec.campaign || null,
+      typeColumn: spec.typeColumn || null,
+      dateColumn: "_date",
+      phoneCol: "Phone Number"
+    });
+    const out = finish(rows, columns);
+    const summary = summarise(out, rows);
+    summary.unavailable = unmapped;
+    log(`Built ${fmtN6(out.rows.length)} row(s); ${fmtN6(unmapped)} not yet in LeadSquared.`);
+    return [out, rows, summary];
+  }
+  function pending4(view, reportType) {
+    const rows = view.filter((r) => r.Contact_Stage === NA3 && r["Phone Number"] !== "");
+    return dropDuplicates(
+      rows.map((r) => ({ "Phone Number": r["Phone Number"], "Prospect ID": "", Email: r._email ?? "", Report_Type: reportType })),
+      (r) => r["Phone Number"]
+    );
+  }
+
+  // src/client/reports/course_closure.js
+  var KEY4 = "course_closure";
+  var TITLE4 = "Course Closure Leads";
+  var SUBTITLE4 = "The Course Closure Leads tab of the master sheet, resolved against LeadSquared by phone.";
+  var REPORT_TYPE4 = "Course Closure";
+  var NEEDS_UPLOAD4 = null;
+  var MATCH_ALL = true;
+  var COLUMNS4 = ["Date", "Course Name", "Name", "Email", "Phone Number", "Lead Description", "Lead Source", "Status", ...LSQ_COLUMNS];
+  var PUSH_SETTING4 = "CC_PUSH_URL";
+  var FILENAME4 = "Course_Closure_Report";
+  var SPEC2 = {
+    setting: "CC_BASE_URL",
+    label: "the Course Closure Leads sheet",
+    phoneNames: ["Phone No", "Phone Number", "Phone"],
+    dateNames: ["Date"],
+    dateOut: "Date",
+    dateFormat: "%d/%m/%Y %H:%M",
+    typeColumn: "Lead Source",
+    campaign: "Course Name",
+    keep: [
+      ["Course Name", "Course Name"],
+      ["Name", "Name"],
+      ["Email", "Email"],
+      ["Lead Description", "Lead Description"],
+      ["Lead Source", "Lead Source"],
+      ["Status", "Status"]
+    ]
+  };
+  var build5 = (job, lsq, { force = false } = {}) => build4(job, lsq, SPEC2, COLUMNS4, { force });
+  var pending5 = (out, view) => pending4(view, REPORT_TYPE4);
+
+  // src/client/reports/wati_calling.js
+  var wati_calling_exports = {};
+  __export(wati_calling_exports, {
+    COLUMNS: () => COLUMNS5,
+    FILENAME: () => FILENAME5,
+    KEY: () => KEY5,
+    MATCH_ALL: () => MATCH_ALL2,
+    NEEDS_UPLOAD: () => NEEDS_UPLOAD5,
+    PUSH_SETTING: () => PUSH_SETTING5,
+    REPORT_TYPE: () => REPORT_TYPE5,
+    SPEC: () => SPEC3,
+    SUBTITLE: () => SUBTITLE5,
+    TITLE: () => TITLE5,
+    build: () => build6,
+    pending: () => pending6
+  });
+  var KEY5 = "wati_calling";
+  var TITLE5 = "Wati Calling";
+  var SUBTITLE5 = "The Wati Calling tab of the master sheet (WhatsApp replies), resolved against LeadSquared by phone.";
+  var REPORT_TYPE5 = "Wati Calling";
+  var NEEDS_UPLOAD5 = null;
+  var MATCH_ALL2 = true;
+  var COLUMNS5 = ["Day of Wati", "First name", "Funnel", "Last reply time", "Reply text", "Phone Number", "Comment", ...LSQ_COLUMNS];
+  var PUSH_SETTING5 = "WATI_PUSH_URL";
+  var FILENAME5 = "Wati_Calling_Report";
+  var SPEC3 = {
+    setting: "WATI_BASE_URL",
+    label: "the Wati Calling sheet",
+    phoneNames: ["Phone number", "Phone Number", "Phone"],
+    dateNames: ["Day of Wati"],
+    dateOut: "Day of Wati",
+    dateFormat: "%d/%m/%Y",
+    campaign: "Funnel",
+    keep: [
+      ["First name", "First name"],
+      ["Funnel", "Funnel"],
+      ["Last reply time", "Last reply time"],
+      ["Reply text", "Reply text"],
+      ["Comment", "Comment"]
+    ]
+  };
+  var build6 = (job, lsq, { force = false } = {}) => build4(job, lsq, SPEC3, COLUMNS5, { force });
+  var pending6 = (out, view) => pending4(view, REPORT_TYPE5);
+
   // src/client/reports/registry.js
-  var MODULES = [chat_email_referral_exports, incoming_exports, high_priority_exports];
+  var MODULES = [chat_email_referral_exports, incoming_exports, high_priority_exports, course_closure_exports, wati_calling_exports];
   var BY_KEY = Object.fromEntries(MODULES.map((m) => [m.KEY, m]));
   var ORDER = MODULES.map((m) => m.KEY);
-  var fmtN6 = (n) => Number(n).toLocaleString("en-US");
+  var fmtN7 = (n) => Number(n).toLocaleString("en-US");
   function get2(key) {
     const m = BY_KEY[String(key || "").trim().toLowerCase()];
     if (!m) throw new Error(`Unknown report: ${JSON.stringify(key)}`);
@@ -2584,10 +2784,11 @@
     }
     const frame = await loadFrame(token2);
     const meta = await loadMeta(token2) || {};
-    job.log(`Using the fetch of ${meta.days ?? "?"} day(s) on ${meta.basis_label ?? "?"} \u2014 ${fmtN6(frame.length)} lead(s).`);
-    const tagged = taggedOnly(frame);
-    job.log(`${fmtN6(tagged.length)} of those carry a Report_Type and are what this report matches against.`);
-    if (!tagged.length) throw new Error("No lead in this fetch has a Report_Type set, so nothing can be matched. Check that mx_Report_Type is populated in LeadSquared, then fetch again.");
+    job.log(`Using the fetch of ${meta.days ?? "?"} day(s) on ${meta.basis_label ?? "?"} \u2014 ${fmtN7(frame.length)} lead(s).`);
+    const tagged = module.MATCH_ALL ? frame : taggedOnly(frame);
+    if (module.MATCH_ALL) job.log("This report matches by phone against every lead in the fetch.");
+    else job.log(`${fmtN7(tagged.length)} of those carry a Report_Type and are what this report matches against.`);
+    if (!tagged.length) throw new Error(module.MATCH_ALL ? "The fetch has no leads. Fetch again." : "No lead in this fetch has a Report_Type set, so nothing can be matched. Check that mx_Report_Type is populated in LeadSquared, then fetch again.");
     const rules = currentRules();
     job.log(`Breached days: ${Object.entries(rules.breach_days).map(([s2, n]) => `${s2} ${n}d`).join(", ")}. Less-dialled DNP: ${rules.dnp_caption}.`);
     const [out, view, summary] = await module.build(job, tagged, { force: refreshSources, token: token2 });
@@ -2609,10 +2810,10 @@
     });
     await saveReport(token2, module.KEY, view, summary);
     await saveReport(token2, `${module.KEY}__pending`, waiting, { rows: waiting.length, report: module.KEY });
-    if (summary.pending) job.log(`${fmtN6(summary.pending)} lead(s) could not be matched. Download the LSQ update CSV, set Report_Type to '${module.REPORT_TYPE}' in LeadSquared, fetch again and rebuild.`);
+    if (summary.pending) job.log(`${fmtN7(summary.pending)} lead(s) could not be matched. Download the LSQ update CSV, set Report_Type to '${module.REPORT_TYPE}' in LeadSquared, fetch again and rebuild.`);
     else job.log("Every lead matched \u2014 nothing to update in LeadSquared.");
     if (summary.zip_fields_missing.length) job.log("NOTE: " + summary.zip_fields_missing.join(", ") + " are not on this LeadSquared account, so the two Zip Intent columns are blank.");
-    job.log(`Done \u2014 ${fmtN6(out.rows.length)} row(s) ready to download or push.`);
+    job.log(`Done \u2014 ${fmtN7(out.rows.length)} row(s) ready to download or push.`);
     job.result = summary;
     return summary;
   }
@@ -2640,7 +2841,7 @@
   }
 
   // src/client/pipeline.js
-  var fmtN7 = (n) => Number(n).toLocaleString("en-US");
+  var fmtN8 = (n) => Number(n).toLocaleString("en-US");
   async function fetch2(job, days, basis, withCalls = true) {
     job.put("__STEP__ Fetching from LeadSquared\u2026");
     await run(job, days, basis);
@@ -2685,6 +2886,11 @@
         break;
       }
       job.log(`Report ${i + 1} of ${wanted.length} \u2014 ${module.TITLE}.`);
+      if (module.SPEC && !cfg.get(module.SPEC.setting)) {
+        job.log(`Skipped \u2014 no link is set for ${module.SPEC.label} yet (Setup \u203A Report sheets).`);
+        job.log("");
+        continue;
+      }
       try {
         built.push([module.KEY, await run2(job, module.KEY, token2)]);
       } catch (e) {
@@ -2711,16 +2917,16 @@
     job.log("=".repeat(52));
     for (const [key, s2] of built) {
       const was = before[key];
-      let line = `${s2.title}: ${fmtN7(s2.rows)} rows, ${fmtN7(s2.pending)} unmatched`;
-      if (was !== void 0 && was !== s2.pending) line += ` (was ${fmtN7(was)})`;
+      let line = `${s2.title}: ${fmtN8(s2.rows)} rows, ${fmtN8(s2.pending)} unmatched`;
+      if (was !== void 0 && was !== s2.pending) line += ` (was ${fmtN8(was)})`;
       job.log(line);
     }
     for (const [key, reason] of failed) job.log(`${get2(key).TITLE}: not built \u2014 ${reason}`);
     if (built.length && Object.keys(before).length && totalBefore) {
-      if (totalAfter < totalBefore) job.log(`Unmatched leads went ${fmtN7(totalBefore)} -> ${fmtN7(totalAfter)}. The LeadSquared update worked.`);
-      else if (totalAfter === totalBefore) job.log(`Unmatched leads are unchanged at ${fmtN7(totalAfter)}. Either the import has not been applied in LeadSquared yet, or it matched nothing \u2014 check that it was imported against mx_Report_Type.`);
-      else job.log(`Unmatched leads went UP, ${fmtN7(totalBefore)} -> ${fmtN7(totalAfter)}. New leads have arrived since the last pass; download the update CSV again.`);
-    } else if (totalAfter) job.log(`${fmtN7(totalAfter)} lead(s) still need a Report_Type in LeadSquared \u2014 step 3.`);
+      if (totalAfter < totalBefore) job.log(`Unmatched leads went ${fmtN8(totalBefore)} -> ${fmtN8(totalAfter)}. The LeadSquared update worked.`);
+      else if (totalAfter === totalBefore) job.log(`Unmatched leads are unchanged at ${fmtN8(totalAfter)}. Either the import has not been applied in LeadSquared yet, or it matched nothing \u2014 check that it was imported against mx_Report_Type.`);
+      else job.log(`Unmatched leads went UP, ${fmtN8(totalBefore)} -> ${fmtN8(totalAfter)}. New leads have arrived since the last pass; download the update CSV again.`);
+    } else if (totalAfter) job.log(`${fmtN8(totalAfter)} lead(s) still need a Report_Type in LeadSquared \u2014 step 3.`);
     else if (built.length) job.log("Every lead in every report matched \u2014 nothing left to update.");
     const secs = Math.floor((Date.now() - started) / 1e3);
     job.log(`Done in ${Math.floor(secs / 60)}m ${secs % 60}s.`);
@@ -3178,7 +3384,10 @@
   var PAGES = {
     chat_email_referral: { owner_label: "Owner", fresh_series: "_type", given_series: "_type", slicers: ["month", "type", "team", "vertical"] },
     incoming: { owner_label: "Owner", fresh_series: "_stage", given_series: null, slicers: ["month", "team", "vertical"] },
-    high_priority: { owner_label: "Caller Name", fresh_series: "_stage", given_series: "_stage", slicers: ["month", "team", "vertical", "campaign"] }
+    high_priority: { owner_label: "Caller Name", fresh_series: "_stage", given_series: "_stage", slicers: ["month", "team", "vertical", "campaign"] },
+    // Amit, 21 Dec 2026: campaign = Course Name / Funnel, type = Lead Source
+    course_closure: { owner_label: "Owner", fresh_series: "_stage", given_series: null, slicers: ["month", "type", "team", "vertical", "campaign"] },
+    wati_calling: { owner_label: "Owner", fresh_series: "_stage", given_series: null, slicers: ["month", "team", "vertical", "campaign"] }
   };
   var SLICER_COLUMNS = {
     month: ["_month", "Month of Lead"],
@@ -3412,7 +3621,7 @@
     throw new HttpError(m, s2);
   };
   var stamp = () => fmt(nowIst(), "%Y%m%d_%H%M");
-  var fmtN8 = (n) => Number(n).toLocaleString("en-US");
+  var fmtN9 = (n) => Number(n).toLocaleString("en-US");
   var routes = [];
   var on = (method, pattern, fn) => routes.push({ method, re: new RegExp(`^${pattern}$`), fn });
   async function token(value = null) {
@@ -3496,7 +3705,9 @@
     HP_CURRENT_MONTH_URL: "the current month's High Priority sheet",
     HP_PREVIOUS_MONTH_URL: "the previous month's High Priority sheet",
     HP_REV_URL_1: "the High Priority enrollment tracker (tab 1)",
-    HP_REV_URL_2: "the High Priority enrollment tracker (tab 2)"
+    HP_REV_URL_2: "the High Priority enrollment tracker (tab 2)",
+    CC_BASE_URL: "the Course Closure Leads sheet",
+    WATI_BASE_URL: "the Wati Calling sheet"
   };
   on("GET", "/api/test/([a-z_]+)", async ({ url, m }) => {
     const what = m[1];
@@ -3504,7 +3715,7 @@
       if (what === "lsq") return { message: `LeadSquared returned ${(await lsqUsers()).length} user(s).` };
       if (what === "ozonetel") {
         const rows = await fetchDay(fmt(todayIst(), "%Y-%m-%d"));
-        return { message: `Ozonetel returned ${fmtN8(rows.length)} call(s) for today, ${fmtN8(toFrame(rows).length)} of them sales incoming (${skills().join(", ")}).` };
+        return { message: `Ozonetel returned ${fmtN9(rows.length)} call(s) for today, ${fmtN9(toFrame(rows).length)} of them sales incoming (${skills().join(", ")}).` };
       }
       if (what === "mcube_agents") {
         const agents = await loadAgents();
@@ -3522,7 +3733,7 @@
         if (!(key in SHEET_LINKS)) fail("Unknown sheet.", 404);
         if (!cfg.get(key)) fail("Nothing saved for this link yet.");
         const t = await readCsv(key, SHEET_LINKS[key], { force: true });
-        return { message: `Read ${fmtN8(t.rows.length)} row(s). Columns: ${t.columns.slice(0, 8).join(", ")}${t.columns.length > 8 ? "\u2026" : ""}` };
+        return { message: `Read ${fmtN9(t.rows.length)} row(s). Columns: ${t.columns.slice(0, 8).join(", ")}${t.columns.length > 8 ? "\u2026" : ""}` };
       }
     } catch (e) {
       if (e instanceof HttpError) throw e;
@@ -3640,9 +3851,9 @@
     if (!cfg.get(module.PUSH_SETTING)) fail(`No Apps Script link is set for ${module.TITLE}. Open Settings and paste it.`);
     if (active().some((j) => j.kind === `push:${module.KEY}`)) fail(`${module.TITLE} is already being pushed.`);
     const job = start(`push:${module.KEY}`, `Push ${module.TITLE}`, async (job2) => {
-      job2.log(`Pushing ${module.TITLE} \u2014 ${fmtN8(out.rows.length)} row(s), ${out.columns.length} column(s), ending with Zip Intent and Zip Intent Justification.`);
+      job2.log(`Pushing ${module.TITLE} \u2014 ${fmtN9(out.rows.length)} row(s), ${out.columns.length} column(s), ending with Zip Intent and Zip Intent Justification.`);
       const result = await push(module.PUSH_SETTING, out.columns, out.rows, { label: `the ${module.TITLE} sheet`, log: (x) => job2.log(x), stop: () => job2.checkStop() });
-      job2.log(`Pushed ${fmtN8(result.rows)} row(s) in ${result.requests} request(s). Refresh the Power BI dataset to see it there.`);
+      job2.log(`Pushed ${fmtN9(result.rows)} row(s) in ${result.requests} request(s). Refresh the Power BI dataset to see it there.`);
       job2.result = result;
     });
     return { job_id: job.id };
@@ -4042,7 +4253,13 @@
       location.replace("/setup");
       return;
     }
-    const PUSH = { chat_email_referral: "CER_PUSH_URL", incoming: "INCOMING_PUSH_URL", high_priority: "HP_PUSH_URL" };
+    const PUSH = {
+      chat_email_referral: "CER_PUSH_URL",
+      incoming: "INCOMING_PUSH_URL",
+      high_priority: "HP_PUSH_URL",
+      course_closure: "CC_PUSH_URL",
+      wati_calling: "WATI_PUSH_URL"
+    };
     for (const r of window.ERC_REPORTS || []) r.push_configured = !!cfg.get(PUSH[r.key]);
     readyResolve();
     decorate();
