@@ -69,7 +69,10 @@ export async function rebuild(job, days, basis, keys = null) {
   const before = await pendingByReport(await runs.latestToken());
   const meta = await fetch(job, days, basis);
   job.log("");
-  await buildAll(job, meta.token, keys || (Object.keys(before).length ? Object.keys(before) : null), before, started);
+  // the reports built last time, plus any sheet report (Course Closure / Wati) not built yet; unset links are skipped
+  const last = Object.keys(before);
+  const wanted = keys || (last.length ? [...new Set([...last, ...registry.MODULES.filter((m) => m.SPEC).map((m) => m.KEY)])] : null);
+  await buildAll(job, meta.token, wanted, before, started);
 }
 
 function conclude(job, token, built, failed, before, started) {

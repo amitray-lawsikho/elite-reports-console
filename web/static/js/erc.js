@@ -2684,7 +2684,7 @@
   var REPORT_TYPE4 = "Course Closure";
   var NEEDS_UPLOAD4 = null;
   var MATCH_ALL = true;
-  var COLUMNS4 = ["Date", "Course Name", "Name", "Email", "Phone Number", "Lead Description", "Lead Source", "Status", ...LSQ_COLUMNS];
+  var COLUMNS4 = ["Date", "Course Name", "Name", "Email", "Phone Number", "Lead Description", "Lead Source", ...LSQ_COLUMNS];
   var PUSH_SETTING4 = "CC_PUSH_URL";
   var FILENAME4 = "Course_Closure_Report";
   var SPEC2 = {
@@ -2701,8 +2701,7 @@
       ["Name", "Name"],
       ["Email", "Email"],
       ["Lead Description", "Lead Description"],
-      ["Lead Source", "Lead Source"],
-      ["Status", "Status"]
+      ["Lead Source", "Lead Source"]
     ]
   };
   var build5 = (job, lsq, { force = false } = {}) => build4(job, lsq, SPEC2, COLUMNS4, { force });
@@ -2730,7 +2729,7 @@
   var REPORT_TYPE5 = "Wati Calling";
   var NEEDS_UPLOAD5 = null;
   var MATCH_ALL2 = true;
-  var COLUMNS5 = ["Day of Wati", "First name", "Funnel", "Last reply time", "Reply text", "Phone Number", "Comment", ...LSQ_COLUMNS];
+  var COLUMNS5 = ["Day of Wati", "First name", "Funnel", "Last reply time", "Reply text", "Phone Number", ...LSQ_COLUMNS];
   var PUSH_SETTING5 = "WATI_PUSH_URL";
   var FILENAME5 = "Wati_Calling_Report";
   var SPEC3 = {
@@ -2741,13 +2740,7 @@
     dateOut: "Day of Wati",
     dateFormat: "%d/%m/%Y",
     campaign: "Funnel",
-    keep: [
-      ["First name", "First name"],
-      ["Funnel", "Funnel"],
-      ["Last reply time", "Last reply time"],
-      ["Reply text", "Reply text"],
-      ["Comment", "Comment"]
-    ]
+    keep: [["First name", "First name"], ["Funnel", "Funnel"], ["Last reply time", "Last reply time"], ["Reply text", "Reply text"]]
   };
   var build6 = (job, lsq, { force = false } = {}) => build4(job, lsq, SPEC3, COLUMNS5, { force });
   var pending6 = (out, view) => pending4(view, REPORT_TYPE5);
@@ -2907,7 +2900,9 @@
     const before = await pendingByReport(await latestToken());
     const meta = await fetch2(job, days, basis);
     job.log("");
-    await buildAll(job, meta.token, keys || (Object.keys(before).length ? Object.keys(before) : null), before, started);
+    const last = Object.keys(before);
+    const wanted = keys || (last.length ? [.../* @__PURE__ */ new Set([...last, ...MODULES.filter((m) => m.SPEC).map((m) => m.KEY)])] : null);
+    await buildAll(job, meta.token, wanted, before, started);
   }
   function conclude(job, token2, built, failed, before, started) {
     before = before || {};

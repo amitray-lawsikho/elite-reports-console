@@ -53,7 +53,7 @@ test.before(async () => { await runs.saveFetch(TOKEN, snapshot, { token: TOKEN, 
 test("Course Closure: one row per phone, newest wins, matched by phone without a Report_Type", async () => {
   await registry.run(new J.Job("build", "course_closure"), "course_closure", TOKEN);
   const out = await registry.outputFrame(TOKEN, "course_closure");
-  assert.deepEqual(out.columns, ["Date", "Course Name", "Name", "Email", "Phone Number", "Lead Description", "Lead Source", "Status",
+  assert.deepEqual(out.columns, ["Date", "Course Name", "Name", "Email", "Phone Number", "Lead Description", "Lead Source",
     ...LSQ_COLUMNS, "Zip Intent", "Zip Intent Justification"]);
   assert.equal(out.rows.length, 3);
   const byPhone = Object.fromEntries(out.rows.map((r) => [r["Phone Number"], r]));
@@ -68,12 +68,12 @@ test("Course Closure: one row per phone, newest wins, matched by phone without a
 test("Wati Calling: phones cleaned (91 prefix), sheet owner / Lead Stage replaced by LeadSquared's", async () => {
   await registry.run(new J.Job("build", "wati_calling"), "wati_calling", TOKEN);
   const out = await registry.outputFrame(TOKEN, "wati_calling");
-  assert.deepEqual(out.columns.slice(0, 7), ["Day of Wati", "First name", "Funnel", "Last reply time", "Reply text", "Phone Number", "Comment"]);
+  assert.deepEqual(out.columns.slice(0, 7), ["Day of Wati", "First name", "Funnel", "Last reply time", "Reply text", "Phone Number", "Contact_Stage"]);
   const byPhone = Object.fromEntries(out.rows.map((r) => [r["Phone Number"], r]));
   assert.equal(byPhone["9111111111"].Contact_Stage, "Counselled lead");
   assert.equal(byPhone["9111111111"]["Day of Wati"], "19/12/2026");
   assert.equal(byPhone["9333333333"].Owner, "#NA");
-  assert.ok(!out.columns.includes("Lead Stage") && !out.columns.includes("owner"));
+  assert.ok(!out.columns.includes("Lead Stage") && !out.columns.includes("owner") && !out.columns.includes("Comment"));
 });
 
 test("Build all skips the two new reports while their links are not set", async () => {
