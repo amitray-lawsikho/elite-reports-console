@@ -35,6 +35,8 @@ export const SPEC = {
   CC_PUSH_URL: { def: "", scope: "global" },
   WATI_BASE_URL: { def: "", scope: "global" },
   WATI_PUSH_URL: { def: "", scope: "global" },
+  OPENERS_BASE_URL: { def: "", scope: "global" },   // Openers leads (Amit, 23 Dec 2026), same Apps Script
+  OPENERS_PUSH_URL: { def: "", scope: "global" },
   HP_PUSH_URL: { def: "https://script.google.com/macros/s/AKfycbwokWICjaaHXdbcjDdU03quNdynhgqjGqekRyBGnidImYW9AHkQYA2pZ3RJcDxwZs0kmA/exec", scope: "global" },
   // Ozonetel
   OZONETEL_API_KEY:              { def: "", scope: "user_token" },
@@ -115,6 +117,8 @@ export function credentialStatus(v) {
     wati: g("WATI_BASE_URL"),
     push_course_closure: g("CC_PUSH_URL"),
     push_wati: g("WATI_PUSH_URL"),
+    openers: g("OPENERS_BASE_URL"),
+    push_openers: g("OPENERS_PUSH_URL"),
   };
 }
 /** config.breach_days() */

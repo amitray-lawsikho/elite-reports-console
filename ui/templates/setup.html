@@ -173,6 +173,7 @@
       <code>&lt;web app link&gt;?tab=Course%20Closure%20Leads&amp;key=&lt;key&gt;</code>. Matched to LeadSquared by phone; no Report_Type needed.</p>
     {{ sheet("CC_BASE_URL", "Course Closure Leads tab", "Needs <code>Phone No</code> and <code>Date</code>.") }}
     {{ sheet("WATI_BASE_URL", "Wati Calling tab", "Needs <code>Phone number</code> and <code>Day of Wati</code>.") }}
+    {{ sheet("OPENERS_BASE_URL", "Openers leads tab", "Needs <code>Phone</code>, <code>First Opened (IST)</code> and <code>Owner</code>; only rows with an Owner count.") }}
   </div>
 </div>
 
@@ -188,8 +189,9 @@
     {{ field("HP_PUSH_URL", "High Priority") }}
     {{ field("CC_PUSH_URL", "Course Closure Leads", "Same Apps Script, with <code>?tab=&lt;report tab&gt;&amp;key=&lt;key&gt;</code>.") }}
     {{ field("WATI_PUSH_URL", "Wati Calling", "Same Apps Script, with <code>?tab=&lt;report tab&gt;&amp;key=&lt;key&gt;</code>.") }}
+    {{ field("OPENERS_PUSH_URL", "Openers Leads", "Same Apps Script, with <code>?tab=&lt;report tab&gt;&amp;key=&lt;key&gt;</code>.") }}
     <div class="row">
-      <button class="btn btn-primary" onclick="saveCard(null, ['CER_PUSH_URL','INCOMING_PUSH_URL','HP_PUSH_URL','CC_PUSH_URL','WATI_PUSH_URL'], null, 'status-push')">Save</button>
+      <button class="btn btn-primary" onclick="saveCard(null, ['CER_PUSH_URL','INCOMING_PUSH_URL','HP_PUSH_URL','CC_PUSH_URL','WATI_PUSH_URL','OPENERS_PUSH_URL'], null, 'status-push')">Save</button>
       <div class="status hidden" id="status-push" style="flex:1"></div>
     </div>
   </div>

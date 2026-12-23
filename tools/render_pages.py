@@ -23,6 +23,8 @@ REPORTS = [  # registry.catalogue() — push_configured is filled in by the brow
      "report_type": "Course Closure", "needs_upload": None, "push_configured": False, "filename": "Course_Closure_Report"},
     {"key": "wati_calling", "title": "Wati Calling", "subtitle": "The Wati Calling tab of the master sheet (WhatsApp replies), resolved against LeadSquared by phone.",
      "report_type": "Wati Calling", "needs_upload": None, "push_configured": False, "filename": "Wati_Calling_Report"},
+    {"key": "openers", "title": "Openers Leads", "subtitle": "Assigned leads (Owner filled) of the Openers leads tab, resolved against LeadSquared by phone, then alternate number.",
+     "report_type": "Openers", "needs_upload": None, "push_configured": False, "filename": "Openers_Leads_Report"},
 ]
 FETCH_BASES = [{"key": "assigned", "label": "Assigned On", "schema": "mx_Assigned_On"},
                {"key": "modified", "label": "Modified On", "schema": "ModifiedOn"},

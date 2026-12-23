@@ -26,11 +26,17 @@ export async function readBase(spec, { force = false } = {}) {
   if (dc === null) throw new Error(`${spec.label} needs a date column (${spec.dateNames.join(" / ")}).`);
   const dates = toDatetime(t.rows.map((r) => r[dc]), { dayfirst: true });
   const cols = spec.keep.map(([out, ...names]) => [out, firstColumn(t.columns, ...names)]);
+  const ac = spec.altPhoneNames ? firstColumn(t.columns, ...spec.altPhoneNames) : null;
+  // only rows with this column filled count (Openers leads: assigned = Owner, column G, not blank; Amit, 23 Dec 2026)
+  const need = spec.requireNames ? firstColumn(t.columns, ...spec.requireNames) : null;
+  if (spec.requireNames && need === null) throw new Error(`${spec.label} needs a ${spec.requireNames[0]} column.`);
   return t.rows.map((r, i) => {
-    const o = { "Phone Number": phone(r[pc]), _date: dates[i] };
+    if (need !== null && text(r[need]) === "") return null;
+    const o = { "Phone Number": phone(r[pc]), _date: dates[i], _alt: ac === null ? "" : phone(r[ac]) };
     for (const [out, c] of cols) o[out] = c === null ? "" : text(r[c]);
+    if (spec.altOut) o[spec.altOut] = o._alt;
     return o;
-  }).filter((r) => r["Phone Number"] !== "");
+  }).filter((r) => r && r["Phone Number"] !== "");
 }
 
 export async function build(job, lsq, spec, columns, { force = false } = {}) {
@@ -42,8 +48,11 @@ export async function build(job, lsq, spec, columns, { force = false } = {}) {
   log(`${fmtN(rows.length)} distinct number(s).`);
 
   const snap = index(dropDuplicates(lsq.filter((r) => r.Phone !== ""), (r) => r.Phone, "last"), (r) => r.Phone);
+  let viaAlt = 0;
   for (const r of rows) {
-    const s = snap.get(r["Phone Number"]);
+    let s = snap.get(r["Phone Number"]);
+    r._key = r["Phone Number"];
+    if (!s && r._alt && snap.get(r._alt)) { s = snap.get(r._alt); r._key = r._alt; viaAlt++; }   // Openers: Alternate Number second
     r.Contact_Stage = text(s ? s["Contact Stage"] : "") || NA;
     r.Owner = text(s ? s.Owner : "") || NA;
     r._last_called = s ? s._last_called : null;
@@ -55,11 +64,11 @@ export async function build(job, lsq, spec, columns, { force = false } = {}) {
     r["Zip Intent Justification"] = text(s ? s["Zip Intent Justification"] : "");
   }
   const unmapped = rows.filter((r) => r.Contact_Stage === NA).length;
-  log(`${fmtN(rows.length - unmapped)} number(s) matched a LeadSquared lead; ${fmtN(unmapped)} did not.`);
+  log(`${fmtN(rows.length - unmapped)} number(s) matched a LeadSquared lead${viaAlt ? ` (${fmtN(viaAlt)} through the Alternate Number)` : ""}; ${fmtN(unmapped)} did not.`);
 
   log("Matching the enrollment tracker…");
   const enrol = await base.Enrollments.load("REV_SHEET_URL", "the enrollment tracker", { log, force });
-  const [enrolledOn, opsCaller] = enrol.lookup(rows.map((r) => r["Phone Number"]), rows.map((r) => r._email));
+  const [enrolledOn, opsCaller] = enrol.lookup(rows.map((r) => r._key), rows.map((r) => r._email));
   let hits = 0;
   rows.forEach((r, i) => {
     r["Enrollment Tracker"] = fmtDate(enrolledOn[i], "%d/%m/%Y") || NA;

@@ -17,11 +17,13 @@
  *        WATI_BASE_URL = <exec>?tab=Wati%20Calling&key=<KEY>
  *        CC_PUSH_URL   = <exec>?tab=Course%20Closure%20-%20LSQ&key=<KEY>
  *        WATI_PUSH_URL = <exec>?tab=Wati%20Calling%20-%20LSQ&key=<KEY>
+ *        OPENERS_BASE_URL = <exec>?tab=Openers%20leads&key=<KEY>
+ *        OPENERS_PUSH_URL = <exec>?tab=Openers%20leads%20-%20LSQ&key=<KEY>
  * Only the tabs listed below can be read or written through ?tab, whatever the link says.
  */
 var INCOMING_TAB = 'Incoming_leads';
-var READ_TABS = ['Course Closure Leads', 'Wati Calling'];
-var WRITE_TABS = { 'Course Closure - LSQ': 'Date', 'Wati Calling - LSQ': 'Day of Wati' };   // tab -> its first column
+var READ_TABS = ['Course Closure Leads', 'Wati Calling', 'Openers leads'];
+var WRITE_TABS = { 'Course Closure - LSQ': 'Date', 'Wati Calling - LSQ': 'Day of Wati', 'Openers leads - LSQ': 'First Opened (IST)' };   // tab -> its first column
 
 function keyOk_(e) {
   var key = PropertiesService.getScriptProperties().getProperty('KEY');

@@ -27,6 +27,9 @@ dropped: Chat & Email Analysis covers it. The original Python app is kept in `te
   (`MATCH_ALL`, no Report_Type), one row per phone (newest entry wins), Incoming's LSQ columns; the tabs' hand-kept Owner / Comment / Status (Wati: owner / Comment / Lead Stage) are left out (Amit, 21 Dec 2026). Fetch and rebuild builds them too. Read and pushed through one Apps Script
   bound to the master sheet (`apps_script/master_sheet_bridge.gs`, `?tab=&key=`): CC_BASE_URL / WATI_BASE_URL / CC_PUSH_URL / WATI_PUSH_URL
   (no defaults: the links carry the key); the same script keeps the old Incoming push (POST without ?tab -> Incoming_leads). Build all skips them until their link is set. Not in the Python reference.
+- Openers Leads (Amit, 23 Dec 2026): `reports/openers.js` on the same `sheet_leads.js`, from the "Openers leads" tab: only rows
+  with Owner (column G) filled (= assigned); matched by Phone, then Alternate Number; newest First Opened per phone; the tab's
+  Owner / Comment / Status left out. OPENERS_BASE_URL / OPENERS_PUSH_URL (tab "Openers leads - LSQ") through the same Apps Script.
 - Team list from Zoho (Amit, 17 Dec 2026, move off Google): ROSTER_URL = the zoho-sheets-mirror read gateway `/read/teamlist.csv` (Zoho team_members_data_amit › Teamlist), fetched through the service binding ZOHO_READ (`sheetFetch`; a Worker cannot fetch another of the same account by workers.dev).
 - Stage Changed Report retired (Amit, 17 Dec 2026, move off Google): STAGE_LOG_URL has no default and is not set, so Comment LSQ
   stays blank and the stage-log email fill is skipped.

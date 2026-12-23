@@ -53,6 +53,11 @@
           <span class="nav-icon">&#9636;</span> Wati Calling
         </a>
         
+        <a class="nav-item "
+           href="/analysis/openers">
+          <span class="nav-icon">&#9636;</span> Openers Leads
+        </a>
+        
 
         <div class="nav-label">Configuration</div>
         <a class="nav-item active" href="/setup">
@@ -398,6 +403,15 @@
   <div class="status hidden" id="status-WATI_BASE_URL" style="margin-top:8px"></div>
   <div class="hint">Needs <code>Phone number</code> and <code>Day of Wati</code>.</div>
 </div>
+    <div class="field">
+  <label class="label no-caps" for="OPENERS_BASE_URL">Openers leads tab <code class="muted">OPENERS_BASE_URL</code></label>
+  <div class="row" style="flex-wrap:nowrap">
+    <input class="input mono" id="OPENERS_BASE_URL" autocomplete="off" style="flex:1" />
+    <button class="btn btn-sm" type="button" onclick="saveSheet('OPENERS_BASE_URL')">Save &amp; test</button>
+  </div>
+  <div class="status hidden" id="status-OPENERS_BASE_URL" style="margin-top:8px"></div>
+  <div class="hint">Needs <code>Phone</code>, <code>First Opened (IST)</code> and <code>Owner</code>; only rows with an Owner count.</div>
+</div>
   </div>
 </div>
 
@@ -443,8 +457,15 @@
   
   <div class="hint">Same Apps Script, with <code>?tab=&lt;report tab&gt;&amp;key=&lt;key&gt;</code>.</div>
 </div>
+    <div class="field">
+  <label class="label no-caps" for="OPENERS_PUSH_URL">Openers Leads <code class="muted">OPENERS_PUSH_URL</code></label>
+  
+  <input class="input mono" id="OPENERS_PUSH_URL" autocomplete=off placeholder="" />
+  
+  <div class="hint">Same Apps Script, with <code>?tab=&lt;report tab&gt;&amp;key=&lt;key&gt;</code>.</div>
+</div>
     <div class="row">
-      <button class="btn btn-primary" onclick="saveCard(null, ['CER_PUSH_URL','INCOMING_PUSH_URL','HP_PUSH_URL','CC_PUSH_URL','WATI_PUSH_URL'], null, 'status-push')">Save</button>
+      <button class="btn btn-primary" onclick="saveCard(null, ['CER_PUSH_URL','INCOMING_PUSH_URL','HP_PUSH_URL','CC_PUSH_URL','WATI_PUSH_URL','OPENERS_PUSH_URL'], null, 'status-push')">Save</button>
       <div class="status hidden" id="status-push" style="flex:1"></div>
     </div>
   </div>
@@ -494,7 +515,7 @@
       const labels = {
         lsq: "LeadSquared", roster: "Roster", cer: "Chat/Email/Ref",
         incoming: "Incoming", ozonetel: "Ozonetel", high: "High Priority",
-        course_closure: "Course Closure", wati: "Wati",
+        course_closure: "Course Closure", wati: "Wati", openers: "Openers",
         mcube: "MCube", acefone: "Acefone",
       };
       try {

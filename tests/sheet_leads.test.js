@@ -32,7 +32,14 @@ const WATI = [
   "19/12/2026,B,US Acc,2026-12-18 12:15:57,yes,919111111111,x,call me,y,,3,z",
   "19/12/2026,D,US Acc,2026-12-19 05:08:30,ok,9333333333,x,,y,,1,z",
 ].join("\n");
-const SHEETS = { ...REF.sheets, CC_BASE_URL: CC, WATI_BASE_URL: WATI };
+const OPENERS = [
+  "Name,Email,Course,First Opened (IST),Phone,Alternate Number,Owner,Comment,Status",
+  `E,e@x.in,US Accounting,22-Dec-2026 11:18,9444444444,${known.Phone},Swati Jha,called,Done`,      // found through the alternate number
+  `E,e@x.in,US Accounting,20-Dec-2026 09:00,9444444444,,Swati Jha,,`,                           // older row of the same phone
+  "F,f@x.in,AI for Women,22-Dec-2026 10:00,9555555555,,,,",                                       // not assigned: left out
+  "G,untagged@example.in,IP,21-Dec-2026 16:00,9111111111,,Priya Singh,,",
+].join("\n");
+const SHEETS = { ...REF.sheets, CC_BASE_URL: CC, WATI_BASE_URL: WATI, OPENERS_BASE_URL: OPENERS };
 
 setHooks({
   idb: new Map(),
@@ -76,6 +83,18 @@ test("Wati Calling: phones cleaned (91 prefix), sheet owner / Lead Stage replace
   assert.ok(!out.columns.includes("Lead Stage") && !out.columns.includes("owner") && !out.columns.includes("Comment"));
 });
 
+test("Openers: only assigned rows, newest per phone, Alternate Number as the second match", async () => {
+  await registry.run(new J.Job("build", "openers"), "openers", TOKEN);
+  const out = await registry.outputFrame(TOKEN, "openers");
+  assert.deepEqual(out.columns.slice(0, 7), ["First Opened (IST)", "Course", "Name", "Email", "Phone Number", "Alternate Number", "Contact_Stage"]);
+  assert.ok(!out.columns.includes("Comment") && !out.columns.includes("Status"));
+  const byPhone = Object.fromEntries(out.rows.map((r) => [r["Phone Number"], r]));
+  assert.deepEqual(Object.keys(byPhone).sort(), ["9111111111", "9444444444"]);   // 9555555555 had no Owner
+  assert.equal(byPhone["9444444444"]["First Opened (IST)"], "22/12/2026 11:18");
+  assert.notEqual(byPhone["9444444444"].Contact_Stage, "#NA");                  // matched through the alternate number
+  assert.equal(byPhone["9111111111"].Contact_Stage, "Counselled lead");
+});
+
 test("Build all skips the two new reports while their links are not set", async () => {
   cfg.set({ ...settings, CC_BASE_URL: "", WATI_BASE_URL: "" });
   const job = new J.Job("build", "all");
@@ -87,8 +106,8 @@ test("Build all skips the two new reports while their links are not set", async 
 
 test("push links and the Apps Script bridge", () => {
   const spec = fs.readFileSync(path.join(HERE, "..", "src", "shared", "spec.js"), "utf8");
-  for (const k of ["CC_BASE_URL", "CC_PUSH_URL", "WATI_BASE_URL", "WATI_PUSH_URL"]) assert.match(spec, new RegExp(`${k}: \\{ def: "", scope: "global" \\}`));
+  for (const k of ["CC_BASE_URL", "CC_PUSH_URL", "WATI_BASE_URL", "WATI_PUSH_URL", "OPENERS_BASE_URL", "OPENERS_PUSH_URL"]) assert.match(spec, new RegExp(`${k}: \\{ def: "", scope: "global" \\}`));
   const gs = fs.readFileSync(path.join(HERE, "..", "apps_script", "master_sheet_bridge.gs"), "utf8");
-  assert.match(gs, /READ_TABS = \['Course Closure Leads', 'Wati Calling'\]/);
-  assert.match(gs, /'Course Closure - LSQ': 'Date', 'Wati Calling - LSQ': 'Day of Wati'/);
+  assert.match(gs, /READ_TABS = \['Course Closure Leads', 'Wati Calling', 'Openers leads'\]/);
+  assert.match(gs, /'Course Closure - LSQ': 'Date', 'Wati Calling - LSQ': 'Day of Wati', 'Openers leads - LSQ': 'First Opened \(IST\)'/);
 });

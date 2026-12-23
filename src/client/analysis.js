@@ -12,6 +12,7 @@ export const PAGES = {
   // Amit, 21 Dec 2026: campaign = Course Name / Funnel, type = Lead Source
   course_closure: { owner_label: "Owner", fresh_series: "_stage", given_series: null, slicers: ["month", "type", "team", "vertical", "campaign"] },
   wati_calling: { owner_label: "Owner", fresh_series: "_stage", given_series: null, slicers: ["month", "team", "vertical", "campaign"] },
+  openers: { owner_label: "Owner", fresh_series: "_stage", given_series: null, slicers: ["month", "team", "vertical", "campaign"] },
 };
 export const SLICER_COLUMNS = { month: ["_month", "Month of Lead"], type: ["_type", "Type"], team: ["_team", "Team"], vertical: ["_vertical", "Vertical"],
   campaign: ["_campaign", "Campaign"], owner: ["_owner", "Owner"], stage: ["_stage", "Contact Stage"] };

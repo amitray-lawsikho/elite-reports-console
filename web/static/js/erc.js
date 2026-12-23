@@ -37,6 +37,9 @@
     CC_PUSH_URL: { def: "", scope: "global" },
     WATI_BASE_URL: { def: "", scope: "global" },
     WATI_PUSH_URL: { def: "", scope: "global" },
+    OPENERS_BASE_URL: { def: "", scope: "global" },
+    // Openers leads (Amit, 23 Dec 2026), same Apps Script
+    OPENERS_PUSH_URL: { def: "", scope: "global" },
     HP_PUSH_URL: { def: "https://script.google.com/macros/s/AKfycbwokWICjaaHXdbcjDdU03quNdynhgqjGqekRyBGnidImYW9AHkQYA2pZ3RJcDxwZs0kmA/exec", scope: "global" },
     // Ozonetel
     OZONETEL_API_KEY: { def: "", scope: "user_token" },
@@ -2601,11 +2604,16 @@
     if (dc === null) throw new Error(`${spec.label} needs a date column (${spec.dateNames.join(" / ")}).`);
     const dates = toDatetime(t.rows.map((r) => r[dc]), { dayfirst: true });
     const cols = spec.keep.map(([out, ...names]) => [out, firstColumn(t.columns, ...names)]);
+    const ac2 = spec.altPhoneNames ? firstColumn(t.columns, ...spec.altPhoneNames) : null;
+    const need = spec.requireNames ? firstColumn(t.columns, ...spec.requireNames) : null;
+    if (spec.requireNames && need === null) throw new Error(`${spec.label} needs a ${spec.requireNames[0]} column.`);
     return t.rows.map((r, i) => {
-      const o = { "Phone Number": phone(r[pc]), _date: dates[i] };
+      if (need !== null && text(r[need]) === "") return null;
+      const o = { "Phone Number": phone(r[pc]), _date: dates[i], _alt: ac2 === null ? "" : phone(r[ac2]) };
       for (const [out, c] of cols) o[out] = c === null ? "" : text(r[c]);
+      if (spec.altOut) o[spec.altOut] = o._alt;
       return o;
-    }).filter((r) => r["Phone Number"] !== "");
+    }).filter((r) => r && r["Phone Number"] !== "");
   }
   async function build4(job, lsq, spec, columns, { force = false } = {}) {
     const log = (m) => job.log(m);
@@ -2615,8 +2623,15 @@
     const rows = dropDuplicates(sortDesc(all, (r) => r._date), (r) => r["Phone Number"]);
     log(`${fmtN6(rows.length)} distinct number(s).`);
     const snap = index(dropDuplicates(lsq.filter((r) => r.Phone !== ""), (r) => r.Phone, "last"), (r) => r.Phone);
+    let viaAlt = 0;
     for (const r of rows) {
-      const s2 = snap.get(r["Phone Number"]);
+      let s2 = snap.get(r["Phone Number"]);
+      r._key = r["Phone Number"];
+      if (!s2 && r._alt && snap.get(r._alt)) {
+        s2 = snap.get(r._alt);
+        r._key = r._alt;
+        viaAlt++;
+      }
       r.Contact_Stage = text(s2 ? s2["Contact Stage"] : "") || NA3;
       r.Owner = text(s2 ? s2.Owner : "") || NA3;
       r._last_called = s2 ? s2._last_called : null;
@@ -2628,10 +2643,10 @@
       r["Zip Intent Justification"] = text(s2 ? s2["Zip Intent Justification"] : "");
     }
     const unmapped = rows.filter((r) => r.Contact_Stage === NA3).length;
-    log(`${fmtN6(rows.length - unmapped)} number(s) matched a LeadSquared lead; ${fmtN6(unmapped)} did not.`);
+    log(`${fmtN6(rows.length - unmapped)} number(s) matched a LeadSquared lead${viaAlt ? ` (${fmtN6(viaAlt)} through the Alternate Number)` : ""}; ${fmtN6(unmapped)} did not.`);
     log("Matching the enrollment tracker\u2026");
     const enrol = await Enrollments.load("REV_SHEET_URL", "the enrollment tracker", { log, force });
-    const [enrolledOn, opsCaller] = enrol.lookup(rows.map((r) => r["Phone Number"]), rows.map((r) => r._email));
+    const [enrolledOn, opsCaller] = enrol.lookup(rows.map((r) => r._key), rows.map((r) => r._email));
     let hits = 0;
     rows.forEach((r, i) => {
       r["Enrollment Tracker"] = fmtDate(enrolledOn[i], "%d/%m/%Y") || NA3;
@@ -2745,8 +2760,49 @@
   var build6 = (job, lsq, { force = false } = {}) => build4(job, lsq, SPEC3, COLUMNS5, { force });
   var pending6 = (out, view) => pending4(view, REPORT_TYPE5);
 
+  // src/client/reports/openers.js
+  var openers_exports = {};
+  __export(openers_exports, {
+    COLUMNS: () => COLUMNS6,
+    FILENAME: () => FILENAME6,
+    KEY: () => KEY6,
+    MATCH_ALL: () => MATCH_ALL3,
+    NEEDS_UPLOAD: () => NEEDS_UPLOAD6,
+    PUSH_SETTING: () => PUSH_SETTING6,
+    REPORT_TYPE: () => REPORT_TYPE6,
+    SPEC: () => SPEC4,
+    SUBTITLE: () => SUBTITLE6,
+    TITLE: () => TITLE6,
+    build: () => build7,
+    pending: () => pending7
+  });
+  var KEY6 = "openers";
+  var TITLE6 = "Openers Leads";
+  var SUBTITLE6 = "Assigned leads (Owner filled) of the Openers leads tab, resolved against LeadSquared by phone, then alternate number.";
+  var REPORT_TYPE6 = "Openers";
+  var NEEDS_UPLOAD6 = null;
+  var MATCH_ALL3 = true;
+  var COLUMNS6 = ["First Opened (IST)", "Course", "Name", "Email", "Phone Number", "Alternate Number", ...LSQ_COLUMNS];
+  var PUSH_SETTING6 = "OPENERS_PUSH_URL";
+  var FILENAME6 = "Openers_Leads_Report";
+  var SPEC4 = {
+    setting: "OPENERS_BASE_URL",
+    label: "the Openers leads sheet",
+    phoneNames: ["Phone", "Phone Number", "Phone No"],
+    altPhoneNames: ["Alternate Number", "Alternate Phone", "Alternate Phone Number"],
+    altOut: "Alternate Number",
+    requireNames: ["Owner"],
+    dateNames: ["First Opened (IST)", "First Opened"],
+    dateOut: "First Opened (IST)",
+    dateFormat: "%d/%m/%Y %H:%M",
+    campaign: "Course",
+    keep: [["Course", "Course"], ["Name", "Name"], ["Email", "Email"]]
+  };
+  var build7 = (job, lsq, { force = false } = {}) => build4(job, lsq, SPEC4, COLUMNS6, { force });
+  var pending7 = (out, view) => pending4(view, REPORT_TYPE6);
+
   // src/client/reports/registry.js
-  var MODULES = [chat_email_referral_exports, incoming_exports, high_priority_exports, course_closure_exports, wati_calling_exports];
+  var MODULES = [chat_email_referral_exports, incoming_exports, high_priority_exports, course_closure_exports, wati_calling_exports, openers_exports];
   var BY_KEY = Object.fromEntries(MODULES.map((m) => [m.KEY, m]));
   var ORDER = MODULES.map((m) => m.KEY);
   var fmtN7 = (n) => Number(n).toLocaleString("en-US");
@@ -3382,7 +3438,8 @@
     high_priority: { owner_label: "Caller Name", fresh_series: "_stage", given_series: "_stage", slicers: ["month", "team", "vertical", "campaign"] },
     // Amit, 21 Dec 2026: campaign = Course Name / Funnel, type = Lead Source
     course_closure: { owner_label: "Owner", fresh_series: "_stage", given_series: null, slicers: ["month", "type", "team", "vertical", "campaign"] },
-    wati_calling: { owner_label: "Owner", fresh_series: "_stage", given_series: null, slicers: ["month", "team", "vertical", "campaign"] }
+    wati_calling: { owner_label: "Owner", fresh_series: "_stage", given_series: null, slicers: ["month", "team", "vertical", "campaign"] },
+    openers: { owner_label: "Owner", fresh_series: "_stage", given_series: null, slicers: ["month", "team", "vertical", "campaign"] }
   };
   var SLICER_COLUMNS = {
     month: ["_month", "Month of Lead"],
@@ -3702,7 +3759,8 @@
     HP_REV_URL_1: "the High Priority enrollment tracker (tab 1)",
     HP_REV_URL_2: "the High Priority enrollment tracker (tab 2)",
     CC_BASE_URL: "the Course Closure Leads sheet",
-    WATI_BASE_URL: "the Wati Calling sheet"
+    WATI_BASE_URL: "the Wati Calling sheet",
+    OPENERS_BASE_URL: "the Openers leads sheet"
   };
   on("GET", "/api/test/([a-z_]+)", async ({ url, m }) => {
     const what = m[1];
@@ -4253,7 +4311,8 @@
       incoming: "INCOMING_PUSH_URL",
       high_priority: "HP_PUSH_URL",
       course_closure: "CC_PUSH_URL",
-      wati_calling: "WATI_PUSH_URL"
+      wati_calling: "WATI_PUSH_URL",
+      openers: "OPENERS_PUSH_URL"
     };
     for (const r of window.ERC_REPORTS || []) r.push_configured = !!cfg.get(PUSH[r.key]);
     readyResolve();

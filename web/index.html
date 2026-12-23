@@ -53,6 +53,11 @@
           <span class="nav-icon">&#9636;</span> Wati Calling
         </a>
         
+        <a class="nav-item "
+           href="/analysis/openers">
+          <span class="nav-icon">&#9636;</span> Openers Leads
+        </a>
+        
 
         <div class="nav-label">Configuration</div>
         <a class="nav-item " href="/setup">
@@ -475,7 +480,7 @@
       const labels = {
         lsq: "LeadSquared", roster: "Roster", cer: "Chat/Email/Ref",
         incoming: "Incoming", ozonetel: "Ozonetel", high: "High Priority",
-        course_closure: "Course Closure", wati: "Wati",
+        course_closure: "Course Closure", wati: "Wati", openers: "Openers",
         mcube: "MCube", acefone: "Acefone",
       };
       try {
@@ -490,7 +495,7 @@
   </script>
   
 <script>
-const REPORTS = window.ERC_REPORTS = [{"filename": "Chat_Email_Referral", "key": "chat_email_referral", "needs_upload": null, "push_configured": false, "report_type": "Chat/Email/Referral", "subtitle": "Hand-kept enquiry sheet, enriched from LeadSquared and the enrollment tracker.", "title": "Chat, Email \u0026 Referral"}, {"filename": "Incoming_Report", "key": "incoming", "needs_upload": null, "push_configured": false, "report_type": "Incoming", "subtitle": "Sales incoming calls from the Ozonetel API, merged with the master sheet and resolved against LeadSquared.", "title": "Incoming Leads"}, {"filename": "High_Priority_Report", "key": "high_priority", "needs_upload": null, "push_configured": false, "report_type": "High Priority", "subtitle": "This month\u0027s and last month\u0027s lead sheets, resolved against LeadSquared by Prospect ID.", "title": "High Priority Leads"}, {"filename": "Course_Closure_Report", "key": "course_closure", "needs_upload": null, "push_configured": false, "report_type": "Course Closure", "subtitle": "The Course Closure Leads tab of the master sheet, resolved against LeadSquared by phone.", "title": "Course Closure Leads"}, {"filename": "Wati_Calling_Report", "key": "wati_calling", "needs_upload": null, "push_configured": false, "report_type": "Wati Calling", "subtitle": "The Wati Calling tab of the master sheet (WhatsApp replies), resolved against LeadSquared by phone.", "title": "Wati Calling"}];
+const REPORTS = window.ERC_REPORTS = [{"filename": "Chat_Email_Referral", "key": "chat_email_referral", "needs_upload": null, "push_configured": false, "report_type": "Chat/Email/Referral", "subtitle": "Hand-kept enquiry sheet, enriched from LeadSquared and the enrollment tracker.", "title": "Chat, Email \u0026 Referral"}, {"filename": "Incoming_Report", "key": "incoming", "needs_upload": null, "push_configured": false, "report_type": "Incoming", "subtitle": "Sales incoming calls from the Ozonetel API, merged with the master sheet and resolved against LeadSquared.", "title": "Incoming Leads"}, {"filename": "High_Priority_Report", "key": "high_priority", "needs_upload": null, "push_configured": false, "report_type": "High Priority", "subtitle": "This month\u0027s and last month\u0027s lead sheets, resolved against LeadSquared by Prospect ID.", "title": "High Priority Leads"}, {"filename": "Course_Closure_Report", "key": "course_closure", "needs_upload": null, "push_configured": false, "report_type": "Course Closure", "subtitle": "The Course Closure Leads tab of the master sheet, resolved against LeadSquared by phone.", "title": "Course Closure Leads"}, {"filename": "Wati_Calling_Report", "key": "wati_calling", "needs_upload": null, "push_configured": false, "report_type": "Wati Calling", "subtitle": "The Wati Calling tab of the master sheet (WhatsApp replies), resolved against LeadSquared by phone.", "title": "Wati Calling"}, {"filename": "Openers_Leads_Report", "key": "openers", "needs_upload": null, "push_configured": false, "report_type": "Openers", "subtitle": "Assigned leads (Owner filled) of the Openers leads tab, resolved against LeadSquared by phone, then alternate number.", "title": "Openers Leads"}];
 let TOKEN = null;
 let META = null;
 let BUILT = {};

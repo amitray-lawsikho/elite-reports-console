@@ -11,8 +11,9 @@ import * as incoming from "./incoming.js";
 import * as high from "./high_priority.js";
 import * as courseClosure from "./course_closure.js";
 import * as wati from "./wati_calling.js";
+import * as openers from "./openers.js";
 
-export const MODULES = [cer, incoming, high, courseClosure, wati];
+export const MODULES = [cer, incoming, high, courseClosure, wati, openers];
 export const BY_KEY = Object.fromEntries(MODULES.map((m) => [m.KEY, m]));
 export const ORDER = MODULES.map((m) => m.KEY);
 const fmtN = (n) => Number(n).toLocaleString("en-US");
