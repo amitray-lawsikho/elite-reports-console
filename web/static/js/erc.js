@@ -1573,8 +1573,9 @@
       try {
         res = await op("ozonetel.cdr", { day, page_no: pageNo, page_size: pageSize });
       } catch (e) {
-        if (e.workerStatus) throw new OzonetelError(e.message);
-        if (attempt === 3) throw new OzonetelError(`Could not reach Ozonetel: ${e.message || e}`);
+        if (e.workerStatus && e.workerStatus < 500) throw new OzonetelError(e.message);
+        if (attempt === 3) throw new OzonetelError(`Ozonetel did not answer after 4 tries (${day}, page ${pageNo}): ${e.message || e}`);
+        if (job) job.log(`Ozonetel is slow or did not answer (${e.message || e}) \u2014 trying again (${attempt + 2} of 4).`);
         continue;
       }
       const status = parseInt(res.headers.get("x-up-status"), 10);
@@ -1585,6 +1586,10 @@
         continue;
       }
       if (status === 401 || status === 403) throw new OzonetelError("Ozonetel refused the API key or username \u2014 check them on Setup and Tokens.");
+      if (status >= 500 && attempt < 3) {
+        if (job) job.log(`Ozonetel answered HTTP ${status} \u2014 trying again (${attempt + 2} of 4).`);
+        continue;
+      }
       if (status !== 200) throw new OzonetelError(`Ozonetel returned HTTP ${status}: ${body.slice(0, 200)}`);
       let data;
       try {

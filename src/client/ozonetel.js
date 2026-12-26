@@ -29,14 +29,21 @@ async function request(day, pageNo, pageSize, job) {
     let res;
     try { res = await op("ozonetel.cdr", { day, page_no: pageNo, page_size: pageSize }); }
     catch (e) {
-      if (e.workerStatus) throw new OzonetelError(e.message);                 // not set up / not allowed: no retry
-      if (attempt === 3) throw new OzonetelError(`Could not reach Ozonetel: ${e.message || e}`);
+      // not set up / not allowed (4xx from the Worker): no retry. A slow or broken reply (5xx, timeout, connection) is
+      // asked again, up to 4 times (Amit, 26 Dec 2026: Ozonetel was very slow and one bad reply stopped the build).
+      if (e.workerStatus && e.workerStatus < 500) throw new OzonetelError(e.message);
+      if (attempt === 3) throw new OzonetelError(`Ozonetel did not answer after 4 tries (${day}, page ${pageNo}): ${e.message || e}`);
+      if (job) job.log(`Ozonetel is slow or did not answer (${e.message || e}) — trying again (${attempt + 2} of 4).`);
       continue;
     }
     const status = parseInt(res.headers.get("x-up-status"), 10);
     const body = await res.text();
     if (status === 429) { if (job) job.log("Ozonetel says slow down — waiting a minute."); lastRequest = Date.now() + 30000; continue; }
     if (status === 401 || status === 403) throw new OzonetelError("Ozonetel refused the API key or username — check them on Setup and Tokens.");
+    if (status >= 500 && attempt < 3) {   // Ozonetel's own server error: ask again
+      if (job) job.log(`Ozonetel answered HTTP ${status} — trying again (${attempt + 2} of 4).`);
+      continue;
+    }
     if (status !== 200) throw new OzonetelError(`Ozonetel returned HTTP ${status}: ${body.slice(0, 200)}`);
     let data;
     try { data = JSON.parse(body); } catch { throw new OzonetelError("Ozonetel did not return JSON."); }

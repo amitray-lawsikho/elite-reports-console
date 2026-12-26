@@ -141,7 +141,10 @@ function httpsUrl(url, what) {
 
 /* Ozonetel's CDR endpoint wants a GET with a JSON body, which fetch() refuses to send; so the request is written by hand
    over a TLS socket (exactly what Python's requests sends), and the reply read back. */
-async function getWithBody(url, headers, bodyText, connectFn = null) {
+// Amit, 26 Dec 2026: Ozonetel can be very slow. A reply that has not finished in this time is given up (504) so the
+// browser can ask again, instead of the build hanging or the Worker failing without a word.
+const OZONETEL_TIMEOUT_MS = 150000;
+async function getWithBody(url, headers, bodyText, connectFn = null, timeoutMs = OZONETEL_TIMEOUT_MS) {
   const connect = connectFn || (await import("cloudflare:sockets")).connect;
   const u = new URL(url);
   const socket = connect({ hostname: u.hostname, port: Number(u.port || 443) }, { secureTransport: "on", allowHalfOpen: false });
@@ -155,8 +158,22 @@ async function getWithBody(url, headers, bodyText, connectFn = null) {
   const chunks = [];
   const reader = socket.readable.getReader();
   let total = 0;
-  for (;;) { const { value, done } = await reader.read(); if (done) break; chunks.push(value); total += value.length; if (total > 50 * 1024 * 1024) break; }
-  try { await socket.close(); } catch { /* closed */ }
+  const deadline = Date.now() + timeoutMs;
+  try {
+    for (;;) {
+      const left = deadline - Date.now();
+      let timer;
+      const next = await Promise.race([reader.read(),
+        new Promise((resolve) => { timer = setTimeout(() => resolve({ timedOut: true }), Math.max(0, left)); })]);
+      clearTimeout(timer);
+      if (next.timedOut) throw new Fail(`Ozonetel did not answer within ${Math.round(timeoutMs / 1000)} s.`, 504);
+      if (next.done) break;
+      chunks.push(next.value); total += next.value.length;
+      if (total > 50 * 1024 * 1024) break;
+    }
+  } finally {
+    try { await socket.close(); } catch { /* closed */ }
+  }
   const all = new Uint8Array(total);
   let o = 0;
   for (const c of chunks) { all.set(c, o); o += c.length; }

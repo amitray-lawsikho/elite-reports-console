@@ -96,6 +96,15 @@ test("Ozonetel: GET with a JSON body is written by hand, and a chunked reply is 
   assert.equal(r.status, 200);
   assert.deepEqual(JSON.parse(new TextDecoder().decode(r.body)), { status: "success", n: 1 });
 });
+test("Ozonetel: a reply that does not finish in time is given up with 504 (Amit, 26 Dec 2026)", async () => {
+  const connect = () => ({
+    writable: new WritableStream({ write() {} }),
+    readable: new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode("HTTP/1.1 200 OK\r\n")); } }),   // never ends
+    close: async () => {},
+  });
+  await assert.rejects(getWithBody("https://in1-ccaas-api.ozonetel.com/x?pageNo=1", { apiKey: "k" }, "{}", connect, 50),
+    (e) => e.status === 504 && /did not answer within/.test(e.message));
+});
 test("Ozonetel's address must be an ozonetel.com one", async () => {
   db.erc_user_settings.push({ email: "user@x.in", key: "OZONETEL_API_KEY", value: "k" }, { email: "user@x.in", key: "OZONETEL_USERNAME", value: "u" });
   assert.equal((await call("amit", "settings.set", { settings: { OZONETEL_API_URL: "https://evil.test/cdr" } })).status, 200);

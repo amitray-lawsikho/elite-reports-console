@@ -19,6 +19,8 @@ dropped: Chat & Email Analysis covers it. The original Python app is kept in `te
   nothing with a phone number is stored online (Amit, 20 Nov 2026).
 - Look: Crimson & graphite (Amit, 20 Nov 2026), set in `ui/static/css/erc.css` over the original `style.css`; Manrope / Inter.
 - Ozonetel's CDR API wants a GET with a JSON body: the Worker writes that request by hand over a TLS socket (`getWithBody`).
+  A reply not finished in 150 s is given up with 504; the browser asks again on any 5xx / timeout / connection error, up to 4
+  tries, and only a 4xx (setup) error stops at once (Amit, 26 Dec 2026: Ozonetel was very slow and one bad reply stopped Incoming).
 - Free plans only: no server, no scheduled jobs, no GitHub Actions minutes.
 
 ## Rules
